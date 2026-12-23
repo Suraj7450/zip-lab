@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Open an everyday zipper and solve evidence-based mechanical mysteries.">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src https://gen.pollinations.ai https://enter.pollinations.ai; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>Zip Lab | The everyday mechanics studio</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body><a class="skip" href="#workbench">Skip to the lab</a>
+<header><div class="brand"><span class="mark" aria-hidden="true">↕</span><div><strong>ZIP LAB</strong><small>EVERYDAY MECHANICS</small></div></div><div class="head-right"><span class="pill"><span class="dot"></span> Browser-only studio</span><button id="disconnect" class="quiet" hidden>Disconnect</button><button id="restart" class="quiet">Reset lab ↺</button></div></header>
+<main>
+<section class="intro"><div><div class="eyebrow">FIELD STUDY 001 / FASTENERS</div><h1>Small parts.<br><em>Remarkable mechanics.</em></h1><p>Pull the slider, open the assembly, and discover why a zipper stays together. Then diagnose three simulated faults.</p></div><div class="index"><span>01</span><b>THE ZIPPER</b><small>Closed-end fastening · 4 inspection points</small></div></section>
+<div class="modebar"><div><span class="eyebrow">YOUR WORKBENCH</span><b id="modeLabel">Offline rehearsal</b><small id="modeText">Curated practice. No requests, no credits.</small></div><div class="mode-actions"><button id="offline" class="secondary">Practice offline</button><button id="connect" class="primary">Connect Pollinations <span>↗</span></button><button id="generate" class="primary" hidden>Curate diagnostic run ✳</button></div></div>
+<div role="status" aria-live="polite" id="status" class="status"></div>
+<div class="layout" id="workbench">
+<section class="bench card" aria-labelledby="benchTitle"><div class="section-head"><div><div class="eyebrow">01 / INTERACTIVE CUTAWAY</div><h2 id="benchTitle">Pull-apart workbench</h2></div><span class="badge" id="viewLabel">ASSEMBLED</span></div>
+<div class="illustration"><div class="ruler top"><span>00</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
+<svg id="zipper" viewBox="0 0 520 510" role="img" aria-label="Original schematic of a closed-end zipper, with slider, teeth, fabric tape and Y-shaped slider channel. Use the controls below to move and inspect." xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern id="weave" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0H8M0 4H8M0 0V8M4 0V8" stroke="#7a8c85" stroke-opacity=".35" stroke-width=".6"/></pattern>
+<linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e1c69a"/><stop offset=".45" stop-color="#b28b51"/><stop offset="1" stop-color="#735537"/></linearGradient>
+<linearGradient id="plate" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#e8e8db"/><stop offset=".6" stop-color="#b7c4bd"/><stop offset="1" stop-color="#718a81"/></linearGradient>
+<pattern id="grid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="#a4b4ac" stroke-opacity=".12" stroke-width="1"/></pattern>
+<filter id="shadow" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#0e2a25" flood-opacity=".24"/></filter></defs>
+<rect width="520" height="510" fill="url(#grid)"/>
+<g id="tapes"><path id="ltape" fill="#4d7771" stroke="#315d56" stroke-width="2"/><path id="rtape" fill="#4d7771" stroke="#315d56" stroke-width="2"/><path id="lweave" fill="url(#weave)"/><path id="rweave" fill="url(#weave)"/><path id="lstitch" stroke="#e0bb75" stroke-width="2" stroke-dasharray="4 5" fill="none"/><path id="rstitch" stroke="#e0bb75" stroke-width="2" stroke-dasharray="4 5" fill="none"/></g>
+<g id="teeth"></g>
+<g id="stops"><rect x="242" y="459" width="36" height="12" rx="4" fill="url(#metal)" stroke="#6d5133"/></g>
+<g id="slider"><path d="M-37 -40 Q-42 -40 -42 -29 L-22 28 Q-20 35 -12 35 H12 Q20 35 22 28 L42 -29 Q42 -40 37 -40Z" fill="url(#plate)" stroke="#375a53" stroke-width="2" filter="url(#shadow)"/><path d="M-26 -32L-10 -5L-8 26H8L10 -5L26 -32" fill="none" stroke="#173c37" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M-4 -30V-13" stroke="#cf8b4f" stroke-width="4" stroke-linecap="round"/><g id="cover"><path d="M-37 -40Q-42 -40 -42 -29L-22 28Q-20 35 -12 35H12Q20 35 22 28L42 -29Q42 -40 37 -40Z" fill="url(#plate)" stroke="#38554e" stroke-width="2"/><path d="M-7 -16H7V8H-7Z" fill="#59746f"/><rect x="-13" y="-3" width="26" height="68" rx="9" fill="url(#metal)" stroke="#715a3e" stroke-width="2"/><rect x="-5" y="7" width="10" height="21" rx="4" fill="#8b6b41"/><path d="M-7 47H7" stroke="#6d5133" stroke-width="2"/></g></g>
+<g id="labels" aria-hidden="true">
+<path d="M80 156H126L146 173" fill="none" stroke="#f3ca87" stroke-width="1.3"/><circle cx="146" cy="173" r="3" fill="#f3ca87"/><text x="28" y="150">01 / TAPE</text>
+<path id="teethLine" d="M277 407H396" stroke="#f3ca87" stroke-width="1.3"/><circle id="teethDot" cx="277" cy="407" r="3" fill="#f3ca87"/><text x="398" y="411">02 / TEETH</text>
+<path id="sliderLine" d="M310 290H400" stroke="#f3ca87" stroke-width="1.3"/><text id="sliderText" x="365" y="280">03 / SLIDER</text>
+</g>
+</svg>
+<div class="drawing-note">ORIGINAL SCHEMATIC · NOT TO SCALE</div></div>
+<div class="slider-controls"><label for="pull"><b>Move the slider</b><output id="pullVal">50% open</output></label><div class="track"><span>Closed</span><input id="pull" type="range" min="0" max="100" value="50"><span>Open</span></div></div>
+<div class="control-row"><button class="secondary" id="explode">Separate the parts ↔</button><button class="secondary" id="cutaway" aria-pressed="false">Lift the slider cover</button></div>
+<div class="parts" aria-label="Inspect the four components"><button data-part="tape"><span>01</span> Tape <i></i></button><button data-part="teeth"><span>02</span> Teeth <i></i></button><button data-part="slider"><span>03</span> Slider <i></i></button><button data-part="channel"><span>04</span> Y-channel <i></i></button></div>
+</section>
+<aside class="side">
+<section class="card inspect" aria-labelledby="partTitle"><div class="section-head"><div class="eyebrow">02 / FIELD NOTES</div><span id="progress" class="badge light">0 / 4</span></div><span class="part-num" id="partNum">—</span><h2 id="partTitle">Inspect a component</h2><p id="partFact">Use the buttons beneath the workbench. Follow the way the teeth separate above the slider and meet below it.</p><div class="callout"><span>OBSERVE</span><p id="partObserve">Try moving the slider before you separate the assembly.</p></div><a id="partSource" href="https://www.ykk.com/english/ykk/tech/01.html" target="_blank" rel="noopener noreferrer">Manufacturer reference ↗</a></section>
+<section class="card diagnosis" aria-labelledby="diagnosisTitle"><div class="section-head"><div class="eyebrow">03 / DIAGNOSIS</div><span class="badge light" id="score">0 / 3</span></div><h2 id="diagnosisTitle">Diagnose the fault</h2><p id="question" aria-live="polite">Inspect all four components to unlock a case.</p><div id="choices" class="choices"></div><p id="hintText" class="hint" hidden></p><p id="answer" class="feedback" aria-live="polite" hidden></p><div class="control-row"><button id="hint" class="quiet" disabled>Show hint</button><button id="next" class="primary" hidden>Next case →</button></div></section>
+</aside></div>
+<footer><div><b>Made for the curious.</b><p>Original simplified schematic and curated facts. Simulated faults teach mechanisms; they are not repair instructions.</p></div><div><a href="https://www.ykk.com/english/ykk/tech/01.html" target="_blank" rel="noopener noreferrer">YKK mechanics ↗</a> · <a href="https://ykkamericas.com/the-structure-of-a-zipper/" target="_blank" rel="noopener noreferrer">YKK structure ↗</a><br><a href="https://pollinations.ai/" target="_blank" rel="noopener noreferrer">AI mode powered by Pollinations ↗</a></div></footer>
+</main>
+<dialog id="consent"><form method="dialog"><div class="eyebrow">POLLINATIONS PAY / QUEST ONLY</div><h2>Curate your own lab run</h2><p>Connect your account to approve a key limited to GPT-5.4 Nano, up to $1 budget, seven days. Select <strong>Quest Pollen only</strong> in the Pollinations consent screen. We verify the key and model before generation.</p><p>One explicitly requested AI call chooses three curated cases and hints. No paid Pollen fallback, no automatic generation or retry. The model receives only our case catalogue, not personal data.</p><div class="control-row"><button value="cancel" class="secondary">Cancel</button><button value="continue" class="primary">Continue to Pollinations ↗</button></div></form></dialog>
+</body></html>
