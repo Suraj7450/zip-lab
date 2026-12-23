@@ -1,10 +1,12 @@
 # Zip Lab — everyday mechanics studio
 
-Original, interactive educational browser app built for Pollinations quest [#24040](https://github.com/pollinations/pollinations/issues/24040). No external code, build step or app/server key. The ZIP is a private prototype; no repo or deployment yet.
+[![Made with pollinations.ai](https://raw.githubusercontent.com/pollinations/pollinations/main/packages/ui/src/brand/badge-made-with.svg)](https://pollinations.ai/?ref=badge)
+
+Original, interactive educational browser app built for Pollinations quest [#24040](https://github.com/pollinations/pollinations/issues/24040). No external code, build step or app/server key. [Play Zip Lab](https://suraj7450.github.io/zip-lab/).
 
 ## Play
 
-Open via a local static HTTP server (`python -m http.server 8080` in this folder), or host these three app files at a HTTPS static website. Move the range slider; separate the assembly; lift the slider cover; inspect all four parts. Then diagnose three curated simulated faults. Offline rehearsal makes no API calls.
+Open via a local static HTTP server (`python -m http.server 8080` in this folder), or host the app and bundled fonts at an HTTPS static website. Move the range slider; separate the assembly; lift the slider cover; inspect all four parts. Then diagnose three curated simulated faults. Offline rehearsal makes no API calls.
 
 AI mode uses user-authorized Pollinations Pay PKCE. Consent pre-fills exact `openai/gpt-5.4-nano`, $1 budget and seven days; the user must explicitly choose Quest Pollen only and no additional account scopes. The callback checks the returned key; before generation it checks model catalogue and key metadata again, requiring Quest-only, exact model, and remaining positive budget ≤ $1 and expiry within seven days. Only click "Curate diagnostic run" to request one model call. It uses a small JSON selection from authored case/hint IDs. Model output cannot add facts, code, HTML or arbitrary content; duplicate case/part categories and unknown IDs are rejected. No paid fallback, automatic retries or generation during OAuth. Token is held in memory and cleared on disconnect/reload; PKCE pending state is stored temporarily in sessionStorage and cleaned on callback. User can revoke key from the Pollinations dashboard.
 
