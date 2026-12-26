@@ -16,7 +16,7 @@ const cases=[
 ];
 const practice=[{caseId:'teeth_gap',hintId:'a'},{caseId:'channel_path',hintId:'b'},{caseId:'tape_flex',hintId:'a'}];
 const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
-let selected=null,visited=new Set(),separated=false,lifted=false,run=practice.slice(),round=0,correct=0,answered=false,finished=false,key=null,busy=false,epoch=0,controller=null,mode='practice';
+let selected=null,visited=new Set(),separated=false,lifted=false,run=practice.slice(),round=0,correct=0,answered=false,finished=false,key=null,keyMode=null,busy=false,epoch=0,controller=null,mode='practice';
 const setStatus=(message='')=>{$('status').textContent=message;};
 function svgElem(name,attrs){const el=document.createElementNS(NS,name);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el;}
 function draw(){
@@ -64,7 +64,8 @@ function answer(id,c){if(answered)return;answered=true;const right=id===c.part;i
 function resetRun(){round=0;correct=0;finished=false;renderCase();}
 function modeView(){
  $('modeLabel').textContent=mode==='ai'?'AI-curated run':key?'Connected · practice ready':'Offline rehearsal';
- $('modeText').textContent=mode==='ai'?'Three AI-selected cases. All facts are verified, local notes.':key?'Connected. Generation needs your explicit click.':'Curated practice. No requests, no credits.';
+ const balance=keyMode==='quest'?'Quest Pollen only.':'Your balance: Quest, then Paid Pollen if needed.';
+ $('modeText').textContent=key?(mode==='ai'?'Three AI-selected cases. '+balance:balance+' Generation needs your explicit approval.'):'Curated practice. No requests, no credits.';
  $('connect').hidden=Boolean(key);$('disconnect').hidden=!key;$('generate').hidden=!key;$('generate').disabled=busy;$('generate').textContent=busy?'Curating…':'Curate diagnostic run ✳';
 }
 function stop(){epoch++;controller?.abort();controller=null;busy=false;}
@@ -81,9 +82,22 @@ async function connect(){
 }
 async function json(url,options={}){const res=await fetch(url,{...options,cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});if(!res.ok)throw Error('Request failed ('+res.status+').');return res.json();}
 function bearer(token){return{Authorization:'Bearer '+token};}
+// Model and key checks are reads only. Unknown balance policy fails closed.
 function requireKey(info){
  const ms=info?.permissions?.models, scopes=info?.permissions?.account;
- if(info?.valid!==true||!Number.isFinite(info.expiresIn)||info.expiresIn<=0||info.expiresIn>604800||info.questPollenOnly!==true||!Array.isArray(ms)||ms.length!==1||ms[0]!==MODEL||typeof info.pollenBudget!=='number'||!Number.isFinite(info.pollenBudget)||info.pollenBudget<=0||info.pollenBudget>1||(scopes!=null&&(!Array.isArray(scopes)||scopes.length>0)))throw Error('Key must be valid, Quest-only, limited to the exact model and a remaining $1-or-less budget, expiry within seven days, and no extra account permissions. Reconnect with those settings.');
+ const expiry=info?.expiresIn, budget=info?.pollenBudget;
+ if(info?.valid!==true||typeof info.questPollenOnly!=='boolean'||!info.permissions||
+    !(scopes===null||(Array.isArray(scopes)&&scopes.length===0))||
+    !(expiry===null||(Number.isFinite(expiry)&&expiry>0))||
+    !(budget===null||(typeof budget==='number'&&Number.isFinite(budget)&&budget>0))||
+    !(ms===null||(Array.isArray(ms)&&ms.every(x=>typeof x==='string')&&(ms.includes(MODEL)||ms.includes('text')))))
+  throw Error('Key must be valid, permit the selected text model, have available budget and no extra account permissions. Reconnect with those settings.');
+ if(info.questPollenOnly){
+  if(!Number.isFinite(expiry)||expiry>604800||typeof budget!=='number'||budget>1||!Array.isArray(ms)||ms.length!==1||ms[0]!==MODEL)
+   throw Error('Key must be Quest-only, limited to the exact model and a remaining $1-or-less budget, expiry within seven days, and no extra account permissions. Reconnect with those settings.');
+  return 'quest';
+ }
+ return 'ordinary';
 }
 async function callback(){
  const p=new URLSearchParams(location.search);
@@ -98,25 +112,28 @@ async function callback(){
  try{
   const t=await json(ENTER+'/api/oauth/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:callbackURL(),code_verifier:pending.verifier})});
   if(typeof t.access_token!=='string'||!t.access_token.startsWith('sk_'))throw Error('Invalid authorization response.');
-  const info=await json(GEN+'/account/key',{headers:bearer(t.access_token)});requireKey(info);
-  if(epoch!==myEpoch)return;key=t.access_token;modeView();setStatus('Quest-only connection verified. Choose Curate diagnostic run when ready.');
- }catch(e){if(epoch===myEpoch){key=null;modeView();setStatus('Could not connect: '+safeError(e));}}
+  const info=await json(GEN+'/account/key',{headers:bearer(t.access_token)}),verifiedMode=requireKey(info);
+  if(epoch!==myEpoch)return;key=t.access_token;keyMode=verifiedMode;modeView();
+  setStatus(keyMode==='quest'?'Quest-only connection verified. Choose Curate diagnostic run when ready.':'Ordinary connection verified. Each AI run requires your approval to use your own Pollinations balance.');
+ }catch(e){if(epoch===myEpoch){key=null;keyMode=null;modeView();setStatus('Could not connect: '+safeError(e));}}
  finally{$('connect').disabled=false;}
 }
-function safeError(e){const m=e instanceof Error?e.message:'';if(m.startsWith('Request failed (')||m.startsWith('Key must be')||m.startsWith('Invalid authorization')||m.startsWith('The model')||m.startsWith('Malformed'))return m;return 'Connection failed. No automatic retry.';}
+function safeError(e){const m=e instanceof Error?e.message:'';if(m.startsWith('Request failed (')||m.startsWith('Key must be')||m.startsWith('Invalid authorization')||m.startsWith('The model')||m.startsWith('Malformed')||m.startsWith('Balance policy changed'))return m;return 'Connection failed. No automatic retry.';}
 function validateRun(input){
  if(!input||!Array.isArray(input.cases)||input.cases.length!==3)throw Error('Malformed case selection.');
  const ids=new Set(),types=new Set();
  const result=input.cases.map(row=>{const c=cases.find(x=>x.id===row?.caseId);if(!c||!Object.hasOwn(c.hints,row.hintId)||ids.has(c.id)||types.has(c.part))throw Error('Malformed case selection.');ids.add(c.id);types.add(c.part);return{caseId:c.id,hintId:row.hintId};});return result;
 }
-async function curate(){
- if(!key||busy)return;const currentKey=key;const mine=++epoch;controller=new AbortController();const signal=controller.signal;busy=true;modeView();setStatus('Checking the live catalogue and Quest-only key…');
+async function curate(approvedMode){
+ if(!key||busy||approvedMode!==keyMode)return;
+ const currentKey=key;const mine=++epoch;controller=new AbortController();const signal=controller.signal;busy=true;modeView();setStatus('Checking the live catalogue and your authorized key…');
  try{
   const catalog=await json(GEN+'/models',{signal});
   const m=Array.isArray(catalog)&&catalog.find(x=>x.name===MODEL);
   if(!m||m.paid_only!==false||!m.supported_endpoints?.includes('/v1/chat/completions'))throw Error('The model is not currently Quest-eligible for chat. No generation sent.');
-  const info=await json(GEN+'/account/key',{headers:bearer(currentKey),signal});requireKey(info);
+  const info=await json(GEN+'/account/key',{headers:bearer(currentKey),signal}),verifiedMode=requireKey(info);
   if(mine!==epoch||currentKey!==key)return;
+  if(verifiedMode!==approvedMode)throw Error('Balance policy changed. Disconnect and reconnect before another AI run. No generation sent.');
   setStatus('AI is selecting three verified case and hint IDs. One model request.');
   const allowed=cases.map(({id,title,part,hints})=>({id,title,part,hintIds:Object.keys(hints)}));
   const payload=await json(GEN+'/v1/chat/completions',{method:'POST',headers:{...bearer(currentKey),'Content-Type':'application/json'},signal,body:JSON.stringify({model:MODEL,max_tokens:220,reasoning_effort:'minimal',response_format:{type:'json_object'},messages:[{role:'system',content:'You curate a short learning sequence. Return JSON only, exactly {"cases":[{"caseId":"...","hintId":"a"},...]} with THREE distinct ids, distinct part categories, and allowed hintId values. Arrange from easiest concept to harder. Never generate a fact, explanation or unlisted id.'},{role:'user',content:JSON.stringify(allowed)}]})});
@@ -132,7 +149,22 @@ document.querySelectorAll('[data-part]').forEach(b=>{b.setAttribute('aria-presse
 $('hint').addEventListener('click',()=>{if(answered||finished)return;const step=run[round],c=cases.find(x=>x.id===step.caseId);$('hintText').textContent=c.hints[step.hintId];$('hintText').hidden=false;});
 $('next').addEventListener('click',()=>{if(!answered)return;if(round===2)finished=true;else round++;renderCase();});
 $('restart').addEventListener('click',reset);$('offline').addEventListener('click',offline);
-$('connect').addEventListener('click',()=>$('consent').showModal());$('consent').addEventListener('close',()=>{if($('consent').returnValue==='continue')connect().catch(()=>setStatus('Unable to start secure authorization. Use offline practice or try again.'));});
-$('disconnect').addEventListener('click',()=>{stop();key=null;sessionStorage.removeItem(PENDING);run=practice.slice();mode='practice';resetRun();modeView();setStatus('Disconnected locally. Revoke the key in your Pollinations dashboard if desired.');});
-$('generate').addEventListener('click',curate);
+$('connect').addEventListener('click',()=>{const d=$('consent');d.returnValue='cancel';d.showModal();});
+$('consent').addEventListener('close',()=>{if($('consent').returnValue==='continue')connect().catch(()=>setStatus('Unable to start secure authorization. Use offline practice or try again.'));});
+$('disconnect').addEventListener('click',()=>{stop();key=null;keyMode=null;sessionStorage.removeItem(PENDING);run=practice.slice();mode='practice';resetRun();modeView();setStatus('Disconnected locally. Revoke the key in your Pollinations dashboard if desired.');});
+// The ordinary-key dialog is a fresh, single-run approval. Closing or escaping it never spends.
+let balanceApproval=null;
+$('generate').addEventListener('click',()=>{
+ if(!key||busy)return;
+ if(keyMode==='quest')curate('quest');
+ else if(keyMode==='ordinary'){
+  const d=$('balanceConsent');
+  if(d.open)return;
+  balanceApproval={key,epoch};d.returnValue='cancel';d.showModal();
+ }
+});
+$('balanceConsent').addEventListener('close',()=>{
+ const approved=balanceApproval;balanceApproval=null;
+ if($('balanceConsent').returnValue==='curate'&&approved?.key===key&&approved?.epoch===epoch&&keyMode==='ordinary')curate('ordinary');
+});
 draw();renderCase();modeView();callback();
